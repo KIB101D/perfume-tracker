@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.DS_Store
+__MACOSX/
+raw/
+dataset/
+runs/
+weights/
+out/
+*.mp4
+*.MP4
+*.mov
+*.MOV
+# downloaded base weights; our model in models/ stays tracked
+/yolo*.pt
