@@ -2,6 +2,8 @@
 
 English | [Українська](README.uk.md)
 
+![Original | result](docs/demo.gif)
+
 Finds perfume bottles in a video, draws a box around each one and keeps the box on the bottle as it moves. The original audio is preserved. Perfume names are not recognised: there is a single class, `perfume`.
 
 ```
@@ -12,13 +14,13 @@ input.mp4 ──▶ detect_perfume.py ──▶ out/output.mp4
 
 ## Results on the demo video
 
-| | |
-| --- | --- |
-| Video | 20 s, 1080×1920, 59.94 fps, 1207 frames, two bottles (Rabanne 1 Million, Marc Jacobs Daisy) |
-| Frames with a box | 960 of 1207 (80%) |
-| When the box is on screen | 0.47–9.51 s and 12.63–19.60 s: exactly while a bottle is in frame |
-| Speed | 17 fps on a MacBook Air M1, 67 s for the whole video |
-| Model validation | precision 0.89, recall 1.00, mAP50 0.995 (12 held-out frames from the same video) |
+|                           |                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| Video                     | 20 s, 1080×1920, 59.94 fps, 1207 frames, two bottles (Rabanne 1 Million, Marc Jacobs Daisy) |
+| Frames with a box         | 960 of 1207 (80%)                                                                           |
+| When the box is on screen | 0.47–9.51 s and 12.63–19.60 s: exactly while a bottle is in frame                           |
+| Speed                     | 17 fps on a MacBook Air M1, 67 s for the whole video                                        |
+| Model validation          | precision 0.89, recall 1.00, mAP50 0.995 (12 held-out frames from the same video)           |
 
 ## Usage
 
@@ -66,10 +68,10 @@ After the first command, check `raw/demo/previews/`: it holds every frame with t
 
 ## Files
 
-| File | What it does |
-| --- | --- |
-| `detect_perfume.py` | video → boxes, tracking, smoothing, cut detection → mp4 with the original audio |
-| `label_with_gemini.py` | video or photos → frames → Gemini boxes in YOLO format + contact sheets for review |
-| `build_dataset.py` | labelled frames → dataset with a train/val split (optionally + `Perfume` class photos from Open Images) |
-| `train.py` | trains YOLO11n → `models/perfume.pt` |
-| `models/perfume.pt` | the trained model |
+| File                   | What it does                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `detect_perfume.py`    | video → boxes, tracking, smoothing, cut detection → mp4 with the original audio                         |
+| `label_with_gemini.py` | video or photos → frames → Gemini boxes in YOLO format + contact sheets for review                      |
+| `build_dataset.py`     | labelled frames → dataset with a train/val split (optionally + `Perfume` class photos from Open Images) |
+| `train.py`             | trains YOLO11n → `models/perfume.pt`                                                                    |
+| `models/perfume.pt`    | the trained model                                                                                       |
