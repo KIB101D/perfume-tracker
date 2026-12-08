@@ -1,73 +1,75 @@
 # Perfume tracker
 
-Знаходить флакони парфумів на відео, обводить кожен рамкою і веде її за флаконом. Оригінальний звук зберігається. Назви парфумів не визначаються: один клас, `perfume`.
+English | [Українська](README.uk.md)
+
+Finds perfume bottles in a video, draws a box around each one and keeps the box on the bottle as it moves. The original audio is preserved. Perfume names are not recognised: there is a single class, `perfume`.
 
 ```
 input.mp4 ──▶ detect_perfume.py ──▶ out/output.mp4
                     ▲
-            models/perfume.pt  ◀── train.py ◀── build_dataset.py ◀── label_with_gemini.py ◀── відео / фото
+            models/perfume.pt  ◀── train.py ◀── build_dataset.py ◀── label_with_gemini.py ◀── videos / photos
 ```
 
-## Результат на демо-відео
+## Results on the demo video
 
 | | |
 | --- | --- |
-| Відео | 20 с, 1080×1920, 59.94 к/с, 1207 кадрів, два флакони (Rabanne 1 Million, Marc Jacobs Daisy) |
-| Рамка на кадрах | 960 з 1207 (80%) |
-| Коли рамка на екрані | 0.47–9.51 с і 12.63–19.60 с: саме тоді, коли флакон у кадрі |
-| Швидкість | 17 к/с на MacBook Air M1, 67 с на все відео |
-| Валідація моделі | precision 0.89, recall 1.00, mAP50 0.995 (12 відкладених кадрів того ж відео) |
+| Video | 20 s, 1080×1920, 59.94 fps, 1207 frames, two bottles (Rabanne 1 Million, Marc Jacobs Daisy) |
+| Frames with a box | 960 of 1207 (80%) |
+| When the box is on screen | 0.47–9.51 s and 12.63–19.60 s: exactly while a bottle is in frame |
+| Speed | 17 fps on a MacBook Air M1, 67 s for the whole video |
+| Model validation | precision 0.89, recall 1.00, mAP50 0.995 (12 held-out frames from the same video) |
 
-## Запуск
+## Usage
 
 ```bash
 brew install ffmpeg
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-python detect_perfume.py input.mp4 -o out/output.mp4            # готова модель уже в models/
-python detect_perfume.py input.mp4 -o out/output.mp4 --label    # підпис "perfume 0.87" над рамкою
+python detect_perfume.py input.mp4 -o out/output.mp4            # the trained model is already in models/
+python detect_perfume.py input.mp4 -o out/output.mp4 --label    # adds a "perfume 0.87" label above the box
 ```
 
-Порівняльне відео «оригінал | результат»:
+Side-by-side "original | result" video:
 
 ```bash
 ffmpeg -i input.mp4 -i out/output.mp4 -filter_complex "[0:v]scale=-2:960[a];[1:v]scale=-2:960[b];[a][b]hstack" -c:v libx264 -crf 22 -an out/compare.mp4
 ```
 
-## Як навчити модель заново (або на нових відео)
+## Retraining the model (or training on new videos)
 
 ```bash
 export GEMINI_API_KEY=...                                   # https://aistudio.google.com/apikey
-python label_with_gemini.py input.mp4 -o raw/demo --fps 3   # Gemini обводить флакони на кадрах
-python build_dataset.py raw/demo -o dataset                 # датасет у форматі YOLO
-python train.py                                             # YOLO11n, 60 епох, GPU Mac (mps)
+python label_with_gemini.py input.mp4 -o raw/demo --fps 3   # Gemini draws boxes around bottles on the frames
+python build_dataset.py raw/demo -o dataset                 # dataset in YOLO format
+python train.py                                             # YOLO11n, 60 epochs, Mac GPU (mps)
 ```
 
-Після першої команди варто переглянути `raw/demo/previews/`: там усі кадри з рамками від Gemini. Хибну рамку можна виправити або видалити у `raw/demo/labels/`. Ще відео чи фото парфумів з інтернету розмічаються так само в окрему папку і додаються в `build_dataset.py`.
+After the first command, check `raw/demo/previews/`: it holds every frame with the boxes Gemini drew. A wrong box can be fixed or deleted in `raw/demo/labels/`. More videos, or perfume photos from the web, are labelled the same way into a separate folder and added in `build_dataset.py`.
 
-## Як ми до цього прийшли
+## How we got here
 
-1. **Задача.** Обвести флакон рамкою, коли він з'являється, вести рамку за ним, зберегти звук. Збирання відео робить ffmpeg, а рамки мала малювати готова модель комп'ютерного зору.
-2. **Звичайна YOLO11, клас `bottle` з COCO.** Пайплайн (трекінг ByteTrack, згладжування, ffmpeg) запрацював одразу, а детекція ні: 1 Million модель бачила як `cell phone` (0.86), Daisy як `bottle` з упевненістю 0.06–0.08. Рамка блимала або не з'являлась.
-3. **Модель з окремим класом `Perfume` (Open Images, 600 класів).** Та сама проблема: 1 Million визначався як `Mobile phone` (0.89), Daisy як `Flower` (0.40).
-4. **Пошук за текстом `"perfume bottle"`.** YOLOE у трьох варіантах і з кількома формулюваннями: 1 Million не знайдено, Daisy 0.06–0.29. YOLO-World: 0 кадрів з 1207, ще й у 5 разів повільніше.
-5. **Візуальний зразок (обвести флакон мишкою на одному кадрі).** На синтетичному тесті спрацювало (0.89–1.00), на реальному відео ні (0.11–0.20). До того ж це ручна робота для кожного флакона.
-6. **Висновок.** Малі моделі не знають дизайнерських флаконів у формі злитка чи квітки. Знає велика мультимодальна модель (Gemini), але вона повільна і платна для кожного кадру. Тому Gemini один раз розмічає кадри, а маленька YOLO11n вчиться на цій розмітці (дистиляція знань). Розмітка ~60 кадрів, навчання на M1, і модель працює локально, швидко і безкоштовно.
-7. **Шліфування.** Детектор склейок (рамка не «перестрибує» в нову сцену), адаптивне згладжування (рамка не тремтить, але й не відстає, коли флакон рухається чи наближається), утримання рамки кілька кадрів з інерцією при короткій втраті детекції. Знайдено і виправлено баг: модель навчали на одному розмірі кадру, а запускали на іншому, через що рамка обрізала флакон.
+1. **The task.** Draw a box around a bottle when it appears, follow it, keep the audio. ffmpeg assembles the video; the boxes were supposed to come from an off-the-shelf computer vision model.
+2. **Stock YOLO11, COCO class `bottle`.** The pipeline (ByteTrack tracking, smoothing, ffmpeg) worked right away, but detection did not: the model saw 1 Million as a `cell phone` (0.86) and Daisy as a `bottle` with 0.06–0.08 confidence. The box flickered or never appeared.
+3. **A model with a dedicated `Perfume` class (Open Images, 600 classes).** Same problem: 1 Million came out as `Mobile phone` (0.89), Daisy as `Flower` (0.40).
+4. **Text prompt `"perfume bottle"`.** YOLOE in three variants with several phrasings: 1 Million not found, Daisy 0.06–0.29. YOLO-World: 0 of 1207 frames, and 5 times slower.
+5. **Visual prompt (draw a box around the bottle with the mouse on one frame).** Worked on a synthetic test (0.89–1.00), failed on the real video (0.11–0.20). It is also manual work for every bottle.
+6. **Conclusion.** Small models don't know designer bottles shaped like a gold bar or a flower. A large multimodal model (Gemini) does, but it is slow and paid per frame. So Gemini labels the frames once, and a small YOLO11n learns from those labels (knowledge distillation). About 60 labelled frames, training on an M1, and the model runs locally, fast and for free.
+7. **Polishing.** A cut detector (the box doesn't "jump" into a new scene), adaptive smoothing (the box doesn't shake, but doesn't lag when the bottle moves or comes closer), and holding the box for a few frames with inertia when detection is briefly lost. Found and fixed a bug: the model was trained on one frame size and run on another, so the box cropped the bottle.
 
-## Обмеження
+## Limitations
 
-- Модель навчена на кадрах одного відео: два флакони, один фон, одне освітлення. На цьому відео вона працює надійно. Як вона впорається з іншою обстановкою чи іншими парфумами, ці цифри не показують.
-- Щоб розширити: розмітити ще кілька відео (інші кімнати, світло, флакони) та фото популярних парфумів і перенавчити тими самими командами. Коли джерел три і більше, `build_dataset.py` відкладає на перевірку цілі відео, і метрики тоді показують роботу на небачених відео.
-- Розмітка через Gemini потребує ключа API. Модель у `models/` працює без нього.
+- The model is trained on frames from a single video: two bottles, one background, one lighting setup. On that video it works reliably. These numbers don't show how it handles other settings or other perfumes.
+- To extend it: label a few more videos (other rooms, lighting, bottles) and photos of popular perfumes, then retrain with the same commands. With three or more sources, `build_dataset.py` holds out whole videos for validation, so the metrics then reflect performance on unseen videos.
+- Labelling with Gemini needs an API key. The model in `models/` works without one.
 
-## Файли
+## Files
 
-| Файл | Що робить |
+| File | What it does |
 | --- | --- |
-| `detect_perfume.py` | відео → рамки, трекінг, згладжування, склейки → mp4 з оригінальним звуком |
-| `label_with_gemini.py` | відео або фото → кадри → рамки від Gemini у форматі YOLO + аркуші для перевірки |
-| `build_dataset.py` | розмічені кадри → датасет з розбиттям train/val (опційно + фото класу Perfume з Open Images) |
-| `train.py` | навчання YOLO11n → `models/perfume.pt` |
-| `models/perfume.pt` | навчена модель |
+| `detect_perfume.py` | video → boxes, tracking, smoothing, cut detection → mp4 with the original audio |
+| `label_with_gemini.py` | video or photos → frames → Gemini boxes in YOLO format + contact sheets for review |
+| `build_dataset.py` | labelled frames → dataset with a train/val split (optionally + `Perfume` class photos from Open Images) |
+| `train.py` | trains YOLO11n → `models/perfume.pt` |
+| `models/perfume.pt` | the trained model |
