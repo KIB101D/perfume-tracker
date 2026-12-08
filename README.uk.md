@@ -2,9 +2,9 @@
 
 [English](README.md) | Українська
 
-![Original | result](docs/demo.gif)
-
 Знаходить флакони парфумів на відео, обводить кожен рамкою і веде її за флаконом. Оригінальний звук зберігається. Назви парфумів не визначаються: один клас, `perfume`.
+
+![Original | result](docs/demo.gif)
 
 ```
 input.mp4 ──▶ detect_perfume.py ──▶ out/output.mp4
