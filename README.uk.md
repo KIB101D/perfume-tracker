@@ -4,7 +4,9 @@
 
 Знаходить флакони парфумів на відео, обводить кожен рамкою і веде її за флаконом. Оригінальний звук зберігається. Назви парфумів не визначаються: один клас, `perfume`.
 
-![Original | result](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" alt="Original | result" width="420">
+</p>
 
 ```
 input.mp4 ──▶ detect_perfume.py ──▶ out/output.mp4

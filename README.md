@@ -4,7 +4,9 @@ English | [Українська](README.uk.md)
 
 Finds perfume bottles in a video, draws a box around each one and keeps the box on the bottle as it moves. The original audio is preserved. Perfume names are not recognised: there is a single class, `perfume`.
 
-![Original | result](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" alt="Original | result" width="420">
+</p>
 
 ```
 input.mp4 ──▶ detect_perfume.py ──▶ out/output.mp4
